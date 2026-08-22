@@ -1,4 +1,9 @@
-import { CashFlowInput, CashFlowResult } from './types';
+import {
+  CashFlowInput,
+  CashFlowResult,
+  MultiYearProjectionInput,
+  YearlyCashFlowProjection,
+} from './types';
 
 /**
  * Calculates rental property cash flow, NOI, Cap Rate, and Cash-on-Cash return.
@@ -61,7 +66,53 @@ export function calculateCashFlow(input: CashFlowInput): CashFlowResult {
   };
 }
 
+/**
+ * Calculates multi-year cash flow forecasting with annual rent growth and expense inflation rates.
+ */
+export function calculateMultiYearCashFlow(
+  input: MultiYearProjectionInput
+): YearlyCashFlowProjection[] {
+  const {
+    initialGrossRent,
+    initialExpenses,
+    annualDebtService,
+    annualRentGrowthRate,
+    annualExpenseInflationRate,
+    projectionYears = 5,
+  } = input;
+
+  const projections: YearlyCashFlowProjection[] = [];
+  if (projectionYears <= 0) {
+    return projections;
+  }
+
+  let currentRent = initialGrossRent;
+  let currentExpenses = initialExpenses;
+  let cumulativeCashFlow = 0;
+
+  for (let year = 1; year <= projectionYears; year++) {
+    currentRent = currentRent * (1 + annualRentGrowthRate);
+    currentExpenses = currentExpenses * (1 + annualExpenseInflationRate);
+
+    const noi = currentRent - currentExpenses;
+    const netCashFlow = noi - annualDebtService;
+    cumulativeCashFlow += netCashFlow;
+
+    projections.push({
+      year,
+      grossRent: round(currentRent),
+      operatingExpenses: round(currentExpenses),
+      noi: round(noi),
+      netCashFlow: round(netCashFlow),
+      cumulativeCashFlow: round(cumulativeCashFlow),
+    });
+  }
+
+  return projections;
+}
+
 function round(value: number, decimals: number = 2): number {
   const factor = Math.pow(10, decimals);
   return Math.round((value + Number.EPSILON) * factor) / factor;
 }
+

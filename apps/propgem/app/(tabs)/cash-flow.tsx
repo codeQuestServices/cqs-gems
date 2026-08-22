@@ -7,13 +7,25 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { calculateCashFlow } from '@cqs/finance-logic';
+import {
+  calculateCashFlow,
+  calculateMultiYearCashFlow,
+  YearlyCashFlowProjection,
+} from '@cqs/finance-logic';
 import { usePortfolio } from '../../src/context/PortfolioContext';
 import { useSafeInsets } from '../../src/hooks/useSafeInsets';
 import { PortfolioKpiSummary } from '../../src/components/PortfolioKpiSummary';
 import { SliderInput } from '../../src/components/SliderInput';
 import { CollapsibleSection } from '../../src/components/CollapsibleSection';
 import { triggerLightImpact, triggerSuccessHaptic } from '../../src/utils/haptics';
+
+const currencyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
+const formatCurrency = (val: number) => currencyFormatter.format(val);
 
 export default function InvestorCashFlowScreen() {
   const { screenBottomPadding } = useSafeInsets();
@@ -30,6 +42,10 @@ export default function InvestorCashFlowScreen() {
   const [mgmtFeePercent, setMgmtFeePercent] = useState(8);
   const [purchasePrice, setPurchasePrice] = useState(420000);
   const [initialInvestment, setInitialInvestment] = useState(95000);
+
+  // Multi-Year Forecasting State
+  const [rentGrowthPercent, setRentGrowthPercent] = useState(3.0);
+  const [expenseInflationPercent, setExpenseInflationPercent] = useState(2.5);
 
   const result = useMemo(() => {
     return calculateCashFlow({
@@ -57,6 +73,23 @@ export default function InvestorCashFlowScreen() {
     initialInvestment,
   ]);
 
+  const multiYearProjections = useMemo(() => {
+    return calculateMultiYearCashFlow({
+      initialGrossRent: rent * 12,
+      initialExpenses: result.operatingExpenses * 12,
+      annualDebtService: mortgage * 12,
+      annualRentGrowthRate: rentGrowthPercent / 100,
+      annualExpenseInflationRate: expenseInflationPercent / 100,
+      projectionYears: 5,
+    });
+  }, [
+    rent,
+    result.operatingExpenses,
+    mortgage,
+    rentGrowthPercent,
+    expenseInflationPercent,
+  ]);
+
   const isPositiveCashFlow = result.monthlyCashFlow >= 0;
 
   const handleResetDefaults = () => {
@@ -71,6 +104,8 @@ export default function InvestorCashFlowScreen() {
     setMgmtFeePercent(8);
     setPurchasePrice(420000);
     setInitialInvestment(95000);
+    setRentGrowthPercent(3.0);
+    setExpenseInflationPercent(2.5);
     triggerSuccessHaptic();
   };
 
@@ -322,10 +357,187 @@ export default function InvestorCashFlowScreen() {
             </View>
           </View>
         </CollapsibleSection>
+
+        {/* Progressive Disclosure: 5-Year Growth & Multi-Year Projection */}
+        <CollapsibleSection
+          title="5-Year Cash Flow & Inflation Forecast"
+          subtitle="Multi-year financial forecasting with rent growth & expense escalation"
+          badge={`${formatCurrency(multiYearProjections[4]?.cumulativeCashFlow ?? 0)} 5-Yr Net`}
+          icon="trending-up-outline"
+          initiallyExpanded={true}
+        >
+          {/* Growth & Escalation Sliders */}
+          <SliderInput
+            label="Annual Rent Growth Rate"
+            value={rentGrowthPercent}
+            onChange={setRentGrowthPercent}
+            min={0}
+            max={10}
+            step={0.5}
+            suffix="%"
+            helperText={`Year 5 Projected Rent: ${formatCurrency(multiYearProjections[4]?.grossRent ?? 0)}/yr`}
+            accentColor="#10B981"
+          />
+
+          <SliderInput
+            label="Annual Expense Inflation Rate"
+            value={expenseInflationPercent}
+            onChange={setExpenseInflationPercent}
+            min={0}
+            max={10}
+            step={0.5}
+            suffix="%"
+            helperText={`Year 5 Operating Expenses: ${formatCurrency(multiYearProjections[4]?.operatingExpenses ?? 0)}/yr`}
+            accentColor="#F43F5E"
+          />
+
+          {/* 5-Year Visual Cash Flow Bar Chart */}
+          <View style={styles.projectionChartCard}>
+            <View style={styles.chartTitleRow}>
+              <Text style={styles.projectionChartTitle}>5-Year Projected Net Cash Flow</Text>
+              <Text style={styles.projectionChartSubtitle}>Annual Return after Debt Service</Text>
+            </View>
+
+            <View style={styles.chartBarsContainer}>
+              {multiYearProjections.map((proj) => {
+                const maxFlow = Math.max(
+                  ...multiYearProjections.map((p) => Math.abs(p.netCashFlow)),
+                  1000
+                );
+                const barHeight = Math.max(
+                  16,
+                  Math.min(96, (Math.abs(proj.netCashFlow) / maxFlow) * 96)
+                );
+                const isPos = proj.netCashFlow >= 0;
+
+                return (
+                  <View key={proj.year} style={styles.chartCol}>
+                    <Text style={[styles.barValueText, isPos ? styles.textGreen : styles.textRed]}>
+                      {isPos ? '+' : ''}${Math.round(proj.netCashFlow / 1000)}k
+                    </Text>
+                    <View style={styles.barTrack}>
+                      <View
+                        style={[
+                          styles.barFill,
+                          {
+                            height: barHeight,
+                            backgroundColor: isPos ? '#10B981' : '#F43F5E',
+                          },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.barYearLabel}>Yr {proj.year}</Text>
+                    <Text style={styles.barNoiLabel}>${Math.round(proj.noi / 1000)}k NOI</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* 5-Year Year-over-Year Summary Table */}
+          <View style={styles.forecastTableCard}>
+            <Text style={styles.tableCardTitle}>Year-Over-Year Projection Summary</Text>
+            
+            <View style={styles.tableHeaderRow}>
+              <Text style={[styles.thCell, { flex: 0.8 }]}>Year</Text>
+              <Text style={[styles.thCell, { flex: 1.3 }]}>Gross Rent</Text>
+              <Text style={[styles.thCell, { flex: 1.2 }]}>Expenses</Text>
+              <Text style={[styles.thCell, { flex: 1.4 }]}>NOI (YoY)</Text>
+              <Text style={[styles.thCell, { flex: 1.4 }]}>Net Flow</Text>
+              <Text style={[styles.thCell, { flex: 1.4 }]}>Cumulative</Text>
+            </View>
+
+            {multiYearProjections.map((proj, idx) => {
+              const prevNoi = idx > 0 ? multiYearProjections[idx - 1].noi : 0;
+              const yoyGrowthPercent =
+                idx > 0 && prevNoi > 0
+                  ? (((proj.noi - prevNoi) / prevNoi) * 100).toFixed(1)
+                  : null;
+              const isPositiveNet = proj.netCashFlow >= 0;
+              const isPositiveCum = proj.cumulativeCashFlow >= 0;
+
+              return (
+                <View
+                  key={proj.year}
+                  style={[
+                    styles.tableDataRow,
+                    idx === multiYearProjections.length - 1 && styles.tableLastRow,
+                  ]}
+                >
+                  <View style={[{ flex: 0.8 }]}>
+                    <Text style={styles.tdYear}>Yr {proj.year}</Text>
+                  </View>
+                  <View style={[{ flex: 1.3 }]}>
+                    <Text style={styles.tdCell}>{formatCurrency(proj.grossRent)}</Text>
+                  </View>
+                  <View style={[{ flex: 1.2 }]}>
+                    <Text style={styles.tdCellRed}>{formatCurrency(proj.operatingExpenses)}</Text>
+                  </View>
+                  <View style={[{ flex: 1.4 }]}>
+                    <Text style={styles.tdCellEmerald}>{formatCurrency(proj.noi)}</Text>
+                    {yoyGrowthPercent !== null ? (
+                      <Text style={styles.tdYoY}>+{yoyGrowthPercent}%</Text>
+                    ) : (
+                      <Text style={styles.tdYoYDim}>Base</Text>
+                    )}
+                  </View>
+                  <View style={[{ flex: 1.4 }]}>
+                    <Text
+                      style={[
+                        styles.tdCellBold,
+                        isPositiveNet ? styles.textGreen : styles.textRed,
+                      ]}
+                    >
+                      {isPositiveNet ? '+' : ''}{formatCurrency(proj.netCashFlow)}
+                    </Text>
+                  </View>
+                  <View style={[{ flex: 1.4 }]}>
+                    <Text
+                      style={[
+                        styles.tdCellBold,
+                        isPositiveCum ? styles.textSky : styles.textRed,
+                      ]}
+                    >
+                      {isPositiveCum ? '+' : ''}{formatCurrency(proj.cumulativeCashFlow)}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+
+          {/* 5-Year Cumulative Milestone Banner */}
+          <View style={styles.cumulativeHighlightCard}>
+            <View style={styles.cumulativeRow}>
+              <View style={styles.cumulativeCol}>
+                <Text style={styles.cumulativeLabel}>5-YEAR CUMULATIVE RETURN</Text>
+                <Text
+                  style={[
+                    styles.cumulativeValue,
+                    (multiYearProjections[4]?.cumulativeCashFlow ?? 0) >= 0
+                      ? styles.textGreen
+                      : styles.textRed,
+                  ]}
+                >
+                  {(multiYearProjections[4]?.cumulativeCashFlow ?? 0) >= 0 ? '+' : ''}
+                  {formatCurrency(multiYearProjections[4]?.cumulativeCashFlow ?? 0)}
+                </Text>
+              </View>
+              <View style={styles.cumulativeDivider} />
+              <View style={styles.cumulativeCol}>
+                <Text style={styles.cumulativeLabel}>YR 5 NOI EXPANSION</Text>
+                <Text style={styles.cumulativeValueSky}>
+                  {formatCurrency(multiYearProjections[4]?.noi ?? 0)}/yr
+                </Text>
+              </View>
+            </View>
+          </View>
+        </CollapsibleSection>
       </ScrollView>
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
@@ -509,5 +721,188 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '900',
   },
+  projectionChartCard: {
+    backgroundColor: '#09090B',
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#27272A',
+    marginTop: 8,
+    marginBottom: 14,
+  },
+  chartTitleRow: {
+    marginBottom: 12,
+  },
+  projectionChartTitle: {
+    color: '#FAFAFA',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  projectionChartSubtitle: {
+    color: '#71717A',
+    fontSize: 11,
+    marginTop: 1,
+  },
+  chartBarsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    height: 145,
+    paddingTop: 10,
+  },
+  chartCol: {
+    flex: 1,
+    alignItems: 'center',
+    height: '100%',
+    justifyContent: 'flex-end',
+  },
+  barValueText: {
+    fontSize: 10,
+    fontWeight: '700',
+    marginBottom: 4,
+    textAlign: 'center',
+  },
+  barTrack: {
+    width: 24,
+    height: 96,
+    backgroundColor: '#18181B',
+    borderRadius: 6,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#27272A',
+  },
+  barFill: {
+    width: '100%',
+    borderRadius: 5,
+  },
+  barYearLabel: {
+    color: '#FAFAFA',
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 6,
+  },
+  barNoiLabel: {
+    color: '#71717A',
+    fontSize: 9,
+    marginTop: 1,
+    textAlign: 'center',
+  },
+  forecastTableCard: {
+    backgroundColor: '#09090B',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#27272A',
+    marginBottom: 14,
+  },
+  tableCardTitle: {
+    color: '#FAFAFA',
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 10,
+  },
+  tableHeaderRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: '#27272A',
+    paddingBottom: 8,
+    marginBottom: 4,
+  },
+  thCell: {
+    color: '#71717A',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  tableDataRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+    borderBottomColor: '#18181B',
+  },
+  tableLastRow: {
+    borderBottomWidth: 0,
+  },
+  tdYear: {
+    color: '#FAFAFA',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  tdCell: {
+    color: '#A1A1AA',
+    fontSize: 11,
+  },
+  tdCellRed: {
+    color: '#F87171',
+    fontSize: 11,
+  },
+  tdCellEmerald: {
+    color: '#34D399',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  tdYoY: {
+    color: '#10B981',
+    fontSize: 9,
+    fontWeight: '700',
+  },
+  tdYoYDim: {
+    color: '#71717A',
+    fontSize: 9,
+  },
+  tdCellBold: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  cumulativeHighlightCard: {
+    backgroundColor: '#09090B',
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#27272A',
+  },
+  cumulativeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cumulativeCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  cumulativeDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: '#27272A',
+    marginHorizontal: 8,
+  },
+  cumulativeLabel: {
+    color: '#71717A',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+    textAlign: 'center',
+  },
+  cumulativeValue: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  cumulativeValueSky: {
+    color: '#38BDF8',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  textGreen: {
+    color: '#4ADE80',
+  },
+  textRed: {
+    color: '#F87171',
+  },
+  textSky: {
+    color: '#38BDF8',
+  },
 });
+
 

@@ -4,9 +4,11 @@ import {
   generateAmortizationSchedule,
   calculateLTV,
   calculateCashFlow,
+  calculateMultiYearCashFlow,
   calculatePortfolioSummary,
   defaultPortfolioProperties,
 } from '../index';
+
 
 describe('@cqs/finance-logic Test Suite', () => {
   describe('Mortgage & Amortization Calculations', () => {
@@ -236,6 +238,111 @@ describe('@cqs/finance-logic Test Suite', () => {
       expect(result.annualCashFlow).toBe(-7800);
     });
   });
+
+  describe('Multi-Year Cash Flow Projection Engine', () => {
+    it('should correctly compound rent and expenses over a 5-year horizon', () => {
+      const projections = calculateMultiYearCashFlow({
+        initialGrossRent: 36000, // $3,000/mo * 12
+        initialExpenses: 12000,  // $1,000/mo * 12
+        annualDebtService: 18000, // $1,500/mo * 12
+        annualRentGrowthRate: 0.03, // 3%
+        annualExpenseInflationRate: 0.02, // 2%
+        projectionYears: 5,
+      });
+
+      expect(projections).toHaveLength(5);
+
+      // Year 1: Rent = 36000 * 1.03 = 37080, Exp = 12000 * 1.02 = 12240
+      expect(projections[0].year).toBe(1);
+      expect(projections[0].grossRent).toBe(37080);
+      expect(projections[0].operatingExpenses).toBe(12240);
+      expect(projections[0].noi).toBe(24840);
+      expect(projections[0].netCashFlow).toBe(6840);
+      expect(projections[0].cumulativeCashFlow).toBe(6840);
+
+      // Year 2: Rent = 37080 * 1.03 = 38192.40, Exp = 12240 * 1.02 = 12484.80
+      expect(projections[1].year).toBe(2);
+      expect(projections[1].grossRent).toBe(38192.40);
+      expect(projections[1].operatingExpenses).toBe(12484.80);
+      expect(projections[1].noi).toBe(25707.60);
+      expect(projections[1].netCashFlow).toBe(7707.60);
+      expect(projections[1].cumulativeCashFlow).toBe(14547.60);
+
+      // Year 5
+      expect(projections[4].year).toBe(5);
+      expect(projections[4].grossRent).toBe(41733.87);
+      expect(projections[4].operatingExpenses).toBe(13248.97);
+      expect(projections[4].noi).toBe(28484.90);
+      expect(projections[4].netCashFlow).toBe(10484.90);
+      expect(projections[4].cumulativeCashFlow).toBe(43165.30);
+    });
+
+
+
+    it('should support 10-year horizons with accurate cumulative cash flow totals', () => {
+      const projections = calculateMultiYearCashFlow({
+        initialGrossRent: 40000,
+        initialExpenses: 15000,
+        annualDebtService: 20000,
+        annualRentGrowthRate: 0.04, // 4%
+        annualExpenseInflationRate: 0.03, // 3%
+        projectionYears: 10,
+      });
+
+      expect(projections).toHaveLength(10);
+      expect(projections[9].year).toBe(10);
+      // Verify cumulative cash flow in Year 10 equals the sum of netCashFlow across all 10 years
+      const sumOfCashFlows = projections.reduce((sum, p) => sum + p.netCashFlow, 0);
+      expect(Math.abs(projections[9].cumulativeCashFlow - sumOfCashFlows)).toBeLessThan(0.05);
+    });
+
+    it('should handle edge cases: 0% growth rate vs 5% growth rate and zero years', () => {
+      // 0% growth rate
+      const flatProjections = calculateMultiYearCashFlow({
+        initialGrossRent: 30000,
+        initialExpenses: 10000,
+        annualDebtService: 12000,
+        annualRentGrowthRate: 0,
+        annualExpenseInflationRate: 0,
+        projectionYears: 5,
+      });
+
+      expect(flatProjections).toHaveLength(5);
+      flatProjections.forEach((p, idx) => {
+        expect(p.grossRent).toBe(30000);
+        expect(p.operatingExpenses).toBe(10000);
+        expect(p.noi).toBe(20000);
+        expect(p.netCashFlow).toBe(8000);
+        expect(p.cumulativeCashFlow).toBe(8000 * (idx + 1));
+      });
+
+      // 5% growth rate for both rent and expenses
+      const growthProjections = calculateMultiYearCashFlow({
+        initialGrossRent: 30000,
+        initialExpenses: 10000,
+        annualDebtService: 12000,
+        annualRentGrowthRate: 0.05,
+        annualExpenseInflationRate: 0.05,
+        projectionYears: 5,
+      });
+
+      expect(growthProjections[4].grossRent).toBe(38288.45); // 30000 * 1.05^5
+      expect(growthProjections[4].operatingExpenses).toBe(12762.82); // 10000 * 1.05^5
+      expect(growthProjections[4].noi).toBe(25525.63);
+
+      // Edge case: 0 years
+      const zeroYears = calculateMultiYearCashFlow({
+        initialGrossRent: 30000,
+        initialExpenses: 10000,
+        annualDebtService: 12000,
+        annualRentGrowthRate: 0.03,
+        annualExpenseInflationRate: 0.02,
+        projectionYears: 0,
+      });
+      expect(zeroYears).toEqual([]);
+    });
+  });
+
 
   describe('Portfolio Aggregation Engine', () => {
     it('should calculate exact summary for default 3-property portfolio', () => {

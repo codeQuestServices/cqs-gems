@@ -26,6 +26,9 @@
 - Workspace-wide TypeScript typecheck (`yarn typecheck`), linting (`yarn lint`), and unit tests (`yarn test`) passing with 100% success.
 - Implemented comprehensive amortization schedule generator (`calculateAmortizationSchedule`) with full loan compounding, cumulative interest tracking, and dynamic PMI drop-off calculations in `@cqs/finance-logic` (13/13 passing tests).
 - Integrated interactive, virtualized **"Amortization Schedule & PMI Timeline"** into `apps/propgem/app/(tabs)/mortgage.tsx` with FlatList optimization, milestone badges (PMI Cancellation Month, Equity Crossover Point), and standard `Intl.NumberFormat` helpers.
+- Built Multi-Year Cash Flow Projection Engine (`calculateMultiYearCashFlow`) in `@cqs/finance-logic` supporting customizable multi-year horizons, annual rent growth compounding, expense inflation escalation, NOI, net cash flow, and cumulative totals (16/16 passing tests).
+- Integrated interactive 5-Year Cash Flow & Inflation Forecast into PropGem Investor Hub (`apps/propgem/app/(tabs)/cash-flow.tsx`) featuring real-time rent growth and expense inflation sliders, visual 5-year bar chart, YoY summary table, and cumulative return milestones.
+
 
 
 

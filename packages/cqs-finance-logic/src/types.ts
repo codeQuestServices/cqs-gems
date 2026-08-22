@@ -129,6 +129,31 @@ export interface CashFlowResult {
 }
 
 /**
+ * Parameters for multi-year cash flow and inflation forecasting
+ */
+export interface MultiYearProjectionInput {
+  initialGrossRent: number;
+  initialExpenses: number;
+  annualDebtService: number;
+  annualRentGrowthRate: number;        // e.g. 0.03 for 3%
+  annualExpenseInflationRate: number;  // e.g. 0.025 for 2.5%
+  projectionYears?: number;            // default: 5
+}
+
+/**
+ * Single year cash flow projection result
+ */
+export interface YearlyCashFlowProjection {
+  year: number;
+  grossRent: number;
+  operatingExpenses: number;
+  noi: number;
+  netCashFlow: number;
+  cumulativeCashFlow: number;
+}
+
+
+/**
  * Managed Portfolio Property model
  */
 export type PropertyType = 'PRIMARY' | 'RENTAL' | 'COMMERCIAL';
