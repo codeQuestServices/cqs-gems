@@ -18,7 +18,11 @@ export interface ForceUpdateModalProps {
   updateUrl: string;
   title?: string;
   message?: string;
+  isBypassAllowed?: boolean;
+  isLoopDetected?: boolean;
   onRetry?: () => void;
+  onDismiss?: () => void;
+  onRecordRedirect?: () => void;
 }
 
 export const ForceUpdateModal: React.FC<ForceUpdateModalProps> = ({
@@ -26,10 +30,18 @@ export const ForceUpdateModal: React.FC<ForceUpdateModalProps> = ({
   updateUrl,
   title = 'Update Required',
   message = 'A critical update is required to continue using PropGem. Please update to the latest version to ensure stability and uninterrupted financial calculations.',
+  isBypassAllowed = false,
+  isLoopDetected = false,
   onRetry,
+  onDismiss,
+  onRecordRedirect,
 }) => {
   const handleUpdate = async () => {
     triggerSuccessHaptic();
+    if (onRecordRedirect) {
+      onRecordRedirect();
+    }
+
     try {
       const supported = await Linking.canOpenURL(updateUrl);
       if (supported) {
@@ -49,6 +61,13 @@ export const ForceUpdateModal: React.FC<ForceUpdateModalProps> = ({
     }
   };
 
+  const handleDismiss = () => {
+    triggerLightImpact();
+    if (onDismiss) {
+      onDismiss();
+    }
+  };
+
   return (
     <Modal
       visible={visible}
@@ -56,7 +75,10 @@ export const ForceUpdateModal: React.FC<ForceUpdateModalProps> = ({
       transparent={false}
       statusBarTranslucent
       onRequestClose={() => {
-        // Prevent hardware back button dismiss on Android
+        // Prevent back button dismiss unless bypass is allowed
+        if (isBypassAllowed && onDismiss) {
+          onDismiss();
+        }
       }}
     >
       <SafeAreaView style={styles.safeArea}>
@@ -78,6 +100,16 @@ export const ForceUpdateModal: React.FC<ForceUpdateModalProps> = ({
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
 
+          {/* Staged Rollout Loop Detection Banner */}
+          {isLoopDetected ? (
+            <View style={styles.stagedRolloutBanner}>
+              <Ionicons name="information-circle" size={18} color="#F59E0B" />
+              <Text style={styles.stagedRolloutText}>
+                An update is rolling out on the Play Store. Please check back shortly.
+              </Text>
+            </View>
+          ) : null}
+
           {/* Feature Highlights Card */}
           <View style={styles.highlightCard}>
             <View style={styles.highlightRow}>
@@ -94,7 +126,7 @@ export const ForceUpdateModal: React.FC<ForceUpdateModalProps> = ({
             </View>
           </View>
 
-          {/* Primary Action Buttons */}
+          {/* Action Buttons */}
           <View style={styles.actionContainer}>
             <TouchableOpacity
               style={styles.updateButton}
@@ -112,7 +144,17 @@ export const ForceUpdateModal: React.FC<ForceUpdateModalProps> = ({
                 activeOpacity={0.7}
               >
                 <Ionicons name="refresh" size={16} color="#A1A1AA" />
-                <Text style={styles.retryButtonText}>Check Again</Text>
+                <Text style={styles.retryButtonText}>Retry Connection / Refresh</Text>
+              </TouchableOpacity>
+            ) : null}
+
+            {isBypassAllowed && onDismiss ? (
+              <TouchableOpacity
+                style={styles.bypassButton}
+                onPress={handleDismiss}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.bypassButtonText}>Continue with current version</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -135,15 +177,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emblemContainer: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   badgeContainer: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   iconCircle: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: 'rgba(56, 189, 248, 0.12)',
     borderWidth: 1,
     borderColor: 'rgba(56, 189, 248, 0.3)',
@@ -151,19 +193,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: '#FAFAFA',
     textAlign: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   message: {
-    fontSize: 14,
+    fontSize: 13,
     color: '#A1A1AA',
     textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 24,
+    lineHeight: 19,
+    marginBottom: 18,
     paddingHorizontal: 12,
+  },
+  stagedRolloutBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+    marginBottom: 16,
+    width: '100%',
+    maxWidth: 360,
+  },
+  stagedRolloutText: {
+    color: '#FBBF24',
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
+    lineHeight: 16,
   },
   highlightCard: {
     width: '100%',
@@ -172,9 +235,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#27272A',
-    padding: 16,
-    gap: 12,
-    marginBottom: 28,
+    padding: 14,
+    gap: 10,
+    marginBottom: 24,
   },
   highlightRow: {
     flexDirection: 'row',
@@ -183,13 +246,13 @@ const styles = StyleSheet.create({
   },
   highlightText: {
     color: '#E4E4E7',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
   },
   actionContainer: {
     width: '100%',
     maxWidth: 360,
-    gap: 12,
+    gap: 10,
   },
   updateButton: {
     flexDirection: 'row',
@@ -197,13 +260,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#38BDF8',
     borderRadius: 12,
-    paddingVertical: 15,
+    paddingVertical: 14,
     gap: 8,
-    minHeight: 50,
+    minHeight: 48,
   },
   updateButtonText: {
     color: '#09090B',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
   },
   retryButton: {
@@ -219,8 +282,20 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   retryButtonText: {
-    color: '#A1A1AA',
+    color: '#D4D4D8',
     fontSize: 13,
     fontWeight: '600',
+  },
+  bypassButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    minHeight: 40,
+  },
+  bypassButtonText: {
+    color: '#71717A',
+    fontSize: 12,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
 });

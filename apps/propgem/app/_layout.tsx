@@ -17,10 +17,14 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 export default function RootLayout() {
   const {
     isForceUpdateRequired,
+    isBypassAllowed,
+    isLoopDetected,
     updateUrl,
     updateTitle,
     updateMessage,
     checkForceUpdate,
+    recordUpdateRedirect,
+    dismissModal,
   } = useForceUpdate();
 
   useEffect(() => {
@@ -64,18 +68,23 @@ export default function RootLayout() {
             />
           </Stack>
 
-          {/* Non-Dismissible Force Update Screen if native update is mandatory */}
+          {/* Force Update Screen with Loop Detection & Staged Rollout Bypass */}
           <ForceUpdateModal
             visible={isForceUpdateRequired}
             updateUrl={updateUrl}
             title={updateTitle}
             message={updateMessage}
+            isBypassAllowed={isBypassAllowed}
+            isLoopDetected={isLoopDetected}
             onRetry={checkForceUpdate}
+            onDismiss={dismissModal}
+            onRecordRedirect={recordUpdateRedirect}
           />
         </PortfolioProvider>
       </SafeAreaProvider>
     </ErrorBoundary>
   );
 }
+
 
 

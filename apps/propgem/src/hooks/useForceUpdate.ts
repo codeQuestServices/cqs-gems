@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Platform } from 'react-native';
 import * as Application from 'expo-application';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface RemoteAppConfig {
   min_required_version_android: number;
@@ -15,12 +16,26 @@ export interface RemoteAppConfig {
 
 export interface ForceUpdateState {
   isForceUpdateRequired: boolean;
+  isBypassAllowed: boolean;
+  isLoopDetected: boolean;
   updateUrl: string;
   updateTitle: string;
   updateMessage: string;
   isChecking: boolean;
   checkForceUpdate: () => Promise<void>;
+  recordUpdateRedirect: () => Promise<void>;
+  dismissModal: () => void;
 }
+
+const STORAGE_KEYS = {
+  ATTEMPT_COUNT: '@propgem_update_attempt_count',
+  LAST_TIMESTAMP: '@propgem_last_update_redirect_timestamp',
+  LAST_BUILD: '@propgem_last_attempted_build_version',
+};
+
+const LOOP_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_ATTEMPTS_BEFORE_LOOP = 2;
+const MAX_REALISTIC_BUILD_DIFF = 10; // Sanity check for misconfigured remote versions
 
 const DEFAULT_CONFIG: RemoteAppConfig = {
   min_required_version_android: 1,
@@ -34,14 +49,17 @@ const DEFAULT_CONFIG: RemoteAppConfig = {
   force_update_enabled: false,
 };
 
-// Optional remote endpoint; falls back gracefully if unreachable
 const REMOTE_CONFIG_URL = 'https://codequestservices.com/api/propgem/config.json';
 
 /**
- * Hook to check remote version requirements and determine if a native force update is mandatory.
+ * Hook to check remote version requirements with local loop detection & bounds sanity checks.
  */
 export function useForceUpdate(): ForceUpdateState {
   const [isForceUpdateRequired, setIsForceUpdateRequired] = useState<boolean>(false);
+  const [isBypassAllowed, setIsBypassAllowed] = useState<boolean>(false);
+  const [isLoopDetected, setIsLoopDetected] = useState<boolean>(false);
+  const [isDismissed, setIsDismissed] = useState<boolean>(false);
+
   const [updateUrl, setUpdateUrl] = useState<string>(
     Platform.OS === 'ios' ? DEFAULT_CONFIG.update_url_ios : DEFAULT_CONFIG.update_url_android
   );
@@ -52,7 +70,6 @@ export function useForceUpdate(): ForceUpdateState {
   const [isChecking, setIsChecking] = useState<boolean>(true);
 
   const checkForceUpdate = useCallback(async () => {
-    // Skip native binary version check on web or development simulator
     if (Platform.OS === 'web') {
       setIsChecking(false);
       return;
@@ -61,7 +78,41 @@ export function useForceUpdate(): ForceUpdateState {
     try {
       setIsChecking(true);
 
-      // Fetch remote config with 4-second timeout to prevent blocking startup
+      // 1. Check local loop detection state from AsyncStorage
+      const currentBuildVersionStr = Application.nativeBuildVersion || '1';
+      const currentBuildNumber = parseInt(currentBuildVersionStr, 10) || 1;
+
+      let loopDetected = false;
+      try {
+        const [savedCountStr, savedTimestampStr, savedBuild] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEYS.ATTEMPT_COUNT),
+          AsyncStorage.getItem(STORAGE_KEYS.LAST_TIMESTAMP),
+          AsyncStorage.getItem(STORAGE_KEYS.LAST_BUILD),
+        ]);
+
+        const attemptCount = savedCountStr ? parseInt(savedCountStr, 10) : 0;
+        const lastTimestamp = savedTimestampStr ? parseInt(savedTimestampStr, 10) : 0;
+
+        // Reset if build version actually updated
+        if (savedBuild && savedBuild !== currentBuildVersionStr) {
+          await AsyncStorage.multiRemove([
+            STORAGE_KEYS.ATTEMPT_COUNT,
+            STORAGE_KEYS.LAST_TIMESTAMP,
+            STORAGE_KEYS.LAST_BUILD,
+          ]);
+        } else if (
+          attemptCount >= MAX_ATTEMPTS_BEFORE_LOOP &&
+          Date.now() - lastTimestamp < LOOP_WINDOW_MS
+        ) {
+          loopDetected = true;
+          setIsLoopDetected(true);
+          setIsBypassAllowed(true);
+        }
+      } catch (err) {
+        if (__DEV__) console.warn('[useForceUpdate] Error reading loop detection state:', err);
+      }
+
+      // 2. Fetch remote config with 4-second timeout
       let config: RemoteAppConfig = DEFAULT_CONFIG;
       try {
         const controller = new AbortController();
@@ -78,27 +129,40 @@ export function useForceUpdate(): ForceUpdateState {
           config = { ...DEFAULT_CONFIG, ...remoteJson };
         }
       } catch {
-        // Fallback gracefully when remote server is offline or unavailable
         config = DEFAULT_CONFIG;
       }
 
+      // 3. Master Kill-Switch Check
       if (!config.force_update_enabled) {
         setIsForceUpdateRequired(false);
+        setIsBypassAllowed(false);
         return;
       }
 
-      const nativeBuildVersionStr = Application.nativeBuildVersion || '1';
-      const currentBuildNumber = parseInt(nativeBuildVersionStr, 10) || 1;
+      const minRequired =
+        Platform.OS === 'ios'
+          ? config.min_required_version_ios
+          : config.min_required_version_android;
 
-      if (Platform.OS === 'android') {
-        const isOutdated = currentBuildNumber < config.min_required_version_android;
-        setIsForceUpdateRequired(isOutdated);
-        setUpdateUrl(config.update_url_android);
-      } else if (Platform.OS === 'ios') {
-        const isOutdated = currentBuildNumber < config.min_required_version_ios;
-        setIsForceUpdateRequired(isOutdated);
-        setUpdateUrl(config.update_url_ios);
+      const isOutdated = currentBuildNumber < minRequired;
+
+      // 4. Bounds Sanity Check
+      const buildDifference = minRequired - currentBuildNumber;
+      if (isOutdated && buildDifference > MAX_REALISTIC_BUILD_DIFF) {
+        if (__DEV__) {
+          console.warn(
+            `[useForceUpdate] Extreme version gap detected (${buildDifference} versions). Allowing bypass as a safeguard.`
+          );
+        }
+        setIsBypassAllowed(true);
       }
+
+      if (loopDetected) {
+        setIsBypassAllowed(true);
+      }
+
+      setIsForceUpdateRequired(isOutdated);
+      setUpdateUrl(Platform.OS === 'ios' ? config.update_url_ios : config.update_url_android);
 
       if (config.update_title) setUpdateTitle(config.update_title);
       if (config.update_message) setUpdateMessage(config.update_message);
@@ -112,16 +176,40 @@ export function useForceUpdate(): ForceUpdateState {
     }
   }, []);
 
+  const recordUpdateRedirect = useCallback(async () => {
+    try {
+      const currentBuildVersionStr = Application.nativeBuildVersion || '1';
+      const savedCountStr = await AsyncStorage.getItem(STORAGE_KEYS.ATTEMPT_COUNT);
+      const currentCount = savedCountStr ? parseInt(savedCountStr, 10) : 0;
+
+      await Promise.all([
+        AsyncStorage.setItem(STORAGE_KEYS.ATTEMPT_COUNT, String(currentCount + 1)),
+        AsyncStorage.setItem(STORAGE_KEYS.LAST_TIMESTAMP, String(Date.now())),
+        AsyncStorage.setItem(STORAGE_KEYS.LAST_BUILD, currentBuildVersionStr),
+      ]);
+    } catch (err) {
+      if (__DEV__) console.warn('[useForceUpdate] Error saving redirect attempt:', err);
+    }
+  }, []);
+
+  const dismissModal = useCallback(() => {
+    setIsDismissed(true);
+  }, []);
+
   useEffect(() => {
     checkForceUpdate();
   }, [checkForceUpdate]);
 
   return {
-    isForceUpdateRequired,
+    isForceUpdateRequired: isForceUpdateRequired && !isDismissed,
+    isBypassAllowed,
+    isLoopDetected,
     updateUrl,
     updateTitle,
     updateMessage,
     isChecking,
     checkForceUpdate,
+    recordUpdateRedirect,
+    dismissModal,
   };
 }

@@ -10,12 +10,13 @@
   - Resolved label clipping and overflow on web viewport and mobile screens by expanding `tabBarHeight` (70px on web, 62px + insets on mobile) and refining `tabBarPaddingBottom` (10-12px).
   - Explicitly defined `tabBarLabelStyle` (`fontSize: 11`, `fontWeight: '600'`, `marginTop: 2`) and reduced `paddingTop: 6` in `apps/propgem/app/(tabs)/_layout.tsx` to provide optimal vertical clearance for tab icons and text labels.
 - Remote Force Update & Over-The-Air (OTA) Update System (`apps/propgem`):
-  - Installed `expo-application` and leveraged `expo-updates`.
-  - Built `useForceUpdate` hook (`src/hooks/useForceUpdate.ts`) with remote config fetching, 4-second timeout protection, and graceful fallback when the remote endpoint is unavailable or offline.
-  - Implemented `checkForAndApplyOTAUpdate` in `src/utils/updates.ts` to automatically check, download, and reload runtime assets for EAS OTA updates.
-  - Created non-dismissible `ForceUpdateModal` (`src/components/ForceUpdateModal.tsx`) with dark-mode styling, feature highlight cards, and direct app store links.
-  - Connected the force update modal and OTA updater into the root layout (`app/_layout.tsx`).
+  - Installed `expo-application` and `@react-native-async-storage/async-storage`.
+  - Built `useForceUpdate` hook (`src/hooks/useForceUpdate.ts`) with remote config fetching, 4-second timeout protection, and graceful fallback.
+  - Implemented **Local Loop Detection & Staged Rollout Protection**: Tracks redirect attempts in `AsyncStorage`. If redirected > 2 times within 15 minutes without a build version change, automatically enables bypass to prevent infinite lockouts during Play Store staged rollout delays.
+  - Added **Master Kill-Switch & Bounds Sanity Checking**: If `force_update_enabled: false` or if `min_required_version` differs by > 10 versions from current build, falls back to a soft update / dismissible warning.
+  - Enhanced `ForceUpdateModal` (`src/components/ForceUpdateModal.tsx`) with "Retry Connection / Refresh", a staged rollout warning banner, and a "Continue with current version" bypass option.
 - Workspace-wide verification: 100% passing tests (`yarn test`), clean typechecks (`yarn typecheck`), and lint checks (`yarn lint`).
+
 
 
 
