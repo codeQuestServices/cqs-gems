@@ -8,12 +8,17 @@ interface DonutChartProps {
 }
 
 export const DonutChart: React.FC<DonutChartProps> = ({
-  equityPercent,
-  equityValue,
-  debtValue,
+  equityPercent = 0,
+  equityValue = 0,
+  debtValue = 0,
 }) => {
-  const formattedEquity = `$${Math.round(equityValue / 1000)}k`;
-  const formattedDebt = `$${Math.round(debtValue / 1000)}k`;
+  const safeEquity = Number(equityValue) || 0;
+  const safeDebt = Number(debtValue) || 0;
+  const safePercent = Math.max(0, Math.min(100, Number(equityPercent) || 0));
+
+  const formattedEquity = `$${Math.round(safeEquity / 1000)}k`;
+  const formattedDebt = `$${Math.round(safeDebt / 1000)}k`;
+
 
   return (
     <View style={styles.container}>

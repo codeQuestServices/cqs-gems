@@ -8,17 +8,28 @@ interface PropertyCardProps {
 }
 
 export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
-  const equityNet = Math.max(0, property.marketValue - property.loanBalance);
-  const equityPercent = property.marketValue > 0 ? Math.round((equityNet / property.marketValue) * 100) : 0;
+  if (!property) return null;
+
+  const marketValue = Number(property.marketValue) || 0;
+  const loanBalance = Number(property.loanBalance) || 0;
+  const monthlyMortgagePAndI = Number(property.monthlyMortgagePAndI) || 0;
+  const monthlyPropertyTax = Number(property.monthlyPropertyTax) || 0;
+  const monthlyInsurance = Number(property.monthlyInsurance) || 0;
+  const monthlyHOA = Number(property.monthlyHOA) || 0;
+  const monthlyMaintenance = Number(property.monthlyMaintenance) || 0;
+  const monthlyRentIncome = Number(property.monthlyRentIncome) || 0;
+
+  const equityNet = Math.max(0, marketValue - loanBalance);
+  const equityPercent = marketValue > 0 ? Math.round((equityNet / marketValue) * 100) : 0;
 
   const totalMonthlyExpenses =
-    property.monthlyMortgagePAndI +
-    property.monthlyPropertyTax +
-    property.monthlyInsurance +
-    property.monthlyHOA +
-    property.monthlyMaintenance;
+    monthlyMortgagePAndI +
+    monthlyPropertyTax +
+    monthlyInsurance +
+    monthlyHOA +
+    monthlyMaintenance;
 
-  const netCashFlow = property.monthlyRentIncome - totalMonthlyExpenses;
+  const netCashFlow = monthlyRentIncome - totalMonthlyExpenses;
   const isPrimary = property.propertyType === 'PRIMARY';
   const isPositiveCashFlow = netCashFlow >= 0;
 
@@ -27,8 +38,8 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       {/* Header */}
       <View style={styles.headerRow}>
         <View style={styles.titleCol}>
-          <Text style={styles.nameText}>{property.name}</Text>
-          <Text style={styles.addressText}>{property.address}</Text>
+          <Text style={styles.nameText}>{property.name || 'Untitled Property'}</Text>
+          <Text style={styles.addressText}>{property.address || 'Unspecified Address'}</Text>
         </View>
         <View
           style={[
@@ -48,11 +59,11 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       <View style={styles.statsGrid}>
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>Market Value</Text>
-          <Text style={styles.statValue}>${property.marketValue.toLocaleString()}</Text>
+          <Text style={styles.statValue}>${marketValue.toLocaleString()}</Text>
         </View>
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>Loan Balance</Text>
-          <Text style={styles.statValue}>${property.loanBalance.toLocaleString()}</Text>
+          <Text style={styles.statValue}>${loanBalance.toLocaleString()}</Text>
         </View>
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>Equity Net</Text>
@@ -62,7 +73,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         </View>
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>Mortgage P&I</Text>
-          <Text style={styles.statValue}>${property.monthlyMortgagePAndI.toLocaleString()}/mo</Text>
+          <Text style={styles.statValue}>${monthlyMortgagePAndI.toLocaleString()}/mo</Text>
         </View>
       </View>
 
@@ -83,7 +94,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           <>
             <View>
               <Text style={styles.bannerSubLabel}>Monthly Rent Income</Text>
-              <Text style={styles.bannerPositiveValue}>+${property.monthlyRentIncome.toLocaleString()}/mo</Text>
+              <Text style={styles.bannerPositiveValue}>+${monthlyRentIncome.toLocaleString()}/mo</Text>
             </View>
             <View style={styles.rightBannerCol}>
               <Text style={styles.bannerSubLabel}>Net Cash Flow</Text>
@@ -105,9 +116,9 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         <Text style={styles.footerDate}>
           Purchased: {property.purchaseDate || 'N/A'} • Financed: {property.financedDate || 'N/A'}
         </Text>
-        {property.tenantName && (
+        {property.tenantName ? (
           <Text style={styles.tenantText}>Tenant: {property.tenantName}</Text>
-        )}
+        ) : null}
       </View>
     </View>
   );

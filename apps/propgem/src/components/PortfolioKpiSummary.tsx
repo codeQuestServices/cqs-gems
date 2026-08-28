@@ -9,9 +9,34 @@ export interface PortfolioKpiSummaryProps {
 
 export const PortfolioKpiSummary: React.FC<PortfolioKpiSummaryProps> = ({
   summary,
-  totalPropertiesCount,
+  totalPropertiesCount = 0,
 }) => {
-  const isPositiveCashFlow = summary.netMonthlyCashFlow >= 0;
+  const safeSummary = summary || {
+    netRealEstateEquity: 0,
+    equitySharePercent: 0,
+    blendedLTV: 0,
+    totalMortgageDebt: 0,
+    totalAssetValue: 0,
+    netMonthlyCashFlow: 0,
+    portfolioCapRate: 0,
+    annualizedNOI: 0,
+    totalMonthlyRentIncome: 0,
+    totalMonthlyExpenses: 0,
+    primaryHomesCount: 0,
+    rentalUnitsCount: 0,
+  };
+
+  const netEquity = Number(safeSummary.netRealEstateEquity) || 0;
+  const equityShare = Number(safeSummary.equitySharePercent) || 0;
+  const blendedLtv = Number(safeSummary.blendedLTV) || 0;
+  const totalDebt = Number(safeSummary.totalMortgageDebt) || 0;
+  const totalAsset = Number(safeSummary.totalAssetValue) || 0;
+  const netMonthly = Number(safeSummary.netMonthlyCashFlow) || 0;
+  const capRate = Number(safeSummary.portfolioCapRate) || 0;
+  const annualNoi = Number(safeSummary.annualizedNOI) || 0;
+  const count = Number(totalPropertiesCount) || 0;
+
+  const isPositiveCashFlow = netMonthly >= 0;
 
   return (
     <View style={styles.container}>
@@ -21,7 +46,7 @@ export const PortfolioKpiSummary: React.FC<PortfolioKpiSummaryProps> = ({
           <Text style={styles.headerTitle}>PORTFOLIO SUMMARY</Text>
         </View>
         <Text style={styles.propertyCountBadge}>
-          {totalPropertiesCount} {totalPropertiesCount === 1 ? 'Asset' : 'Assets'}
+          {count} {count === 1 ? 'Asset' : 'Assets'}
         </Text>
       </View>
 
@@ -30,10 +55,10 @@ export const PortfolioKpiSummary: React.FC<PortfolioKpiSummaryProps> = ({
         <View style={[styles.kpiCell, styles.cellBorderRight]}>
           <Text style={styles.kpiLabel}>NET REAL ESTATE EQUITY</Text>
           <Text style={styles.kpiValueGold}>
-            ${summary.netRealEstateEquity.toLocaleString()}
+            ${netEquity.toLocaleString()}
           </Text>
           <Text style={styles.kpiSub}>
-            {summary.equitySharePercent}% Equity ({summary.blendedLTV}% LTV)
+            {equityShare}% Equity ({blendedLtv}% LTV)
           </Text>
         </View>
 
@@ -41,10 +66,10 @@ export const PortfolioKpiSummary: React.FC<PortfolioKpiSummaryProps> = ({
         <View style={styles.kpiCell}>
           <Text style={styles.kpiLabel}>TOTAL MORTGAGE DEBT</Text>
           <Text style={styles.kpiValue}>
-            ${summary.totalMortgageDebt.toLocaleString()}
+            ${totalDebt.toLocaleString()}
           </Text>
           <Text style={styles.kpiSub}>
-            Asset: ${summary.totalAssetValue.toLocaleString()}
+            Asset: ${totalAsset.toLocaleString()}
           </Text>
         </View>
       </View>
@@ -61,11 +86,11 @@ export const PortfolioKpiSummary: React.FC<PortfolioKpiSummaryProps> = ({
               { color: isPositiveCashFlow ? '#4ADE80' : '#F87171' },
             ]}
           >
-            {isPositiveCashFlow ? '+' : ''}${summary.netMonthlyCashFlow.toLocaleString()}
+            {isPositiveCashFlow ? '+' : ''}${netMonthly.toLocaleString()}
             <Text style={styles.unitText}>/mo</Text>
           </Text>
           <Text style={styles.kpiSub}>
-            ${(summary.netMonthlyCashFlow * 12).toLocaleString()}/yr
+            ${(netMonthly * 12).toLocaleString()}/yr
           </Text>
         </View>
 
@@ -73,10 +98,10 @@ export const PortfolioKpiSummary: React.FC<PortfolioKpiSummaryProps> = ({
         <View style={styles.kpiCell}>
           <Text style={styles.kpiLabel}>PORTFOLIO CAP RATE</Text>
           <Text style={styles.kpiValueSky}>
-            {summary.portfolioCapRate}%
+            {capRate}%
           </Text>
           <Text style={styles.kpiSub}>
-            Annual NOI: ${summary.annualizedNOI.toLocaleString()}
+            Annual NOI: ${annualNoi.toLocaleString()}
           </Text>
         </View>
       </View>

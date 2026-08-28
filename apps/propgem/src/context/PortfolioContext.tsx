@@ -1,10 +1,9 @@
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import {
   PortfolioProperty,
   PortfolioSummary,
   calculatePortfolioSummary,
   defaultPortfolioProperties,
-  PropertyType,
 } from '@cqs/finance-logic';
 
 export type PortfolioFilter = 'ALL' | 'PRIMARY' | 'RENTAL';
@@ -20,43 +19,124 @@ interface PortfolioContextType {
   resetToDefaults: () => void;
 }
 
+const fallbackSummary: PortfolioSummary = {
+  totalAssetValue: 0,
+  totalMortgageDebt: 0,
+  netRealEstateEquity: 0,
+  equitySharePercent: 0,
+  blendedLTV: 0,
+  totalMonthlyIncome: 0,
+  totalMonthlyExpenses: 0,
+  netMonthlyCashFlow: 0,
+  netAnnualCashFlow: 0,
+  annualizedNOI: 0,
+  portfolioCapRate: 0,
+  breakdown: {
+    rentIncome: 0,
+    mortgagePAndI: 0,
+    taxes: 0,
+    insurance: 0,
+    hoaAndMaintenance: 0,
+    netCashFlow: 0,
+  },
+};
+
+
 const PortfolioContext = createContext<PortfolioContextType | undefined>(undefined);
 
 export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [properties, setProperties] = useState<PortfolioProperty[]>(defaultPortfolioProperties);
+  const [properties, setProperties] = useState<PortfolioProperty[]>(() => {
+    try {
+      return Array.isArray(defaultPortfolioProperties) ? defaultPortfolioProperties : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [filter, setFilter] = useState<PortfolioFilter>('ALL');
 
   const filteredProperties = useMemo(() => {
-    if (filter === 'PRIMARY') {
-      return properties.filter((p) => p.propertyType === 'PRIMARY');
+    try {
+      const list = Array.isArray(properties) ? properties : [];
+      if (filter === 'PRIMARY') {
+        return list.filter((p) => p && p.propertyType === 'PRIMARY');
+      }
+      if (filter === 'RENTAL') {
+        return list.filter((p) => p && p.propertyType === 'RENTAL');
+      }
+      return list;
+    } catch {
+      return [];
     }
-    if (filter === 'RENTAL') {
-      return properties.filter((p) => p.propertyType === 'RENTAL');
-    }
-    return properties;
   }, [properties, filter]);
 
   const summary = useMemo(() => {
-    return calculatePortfolioSummary(filteredProperties);
+    try {
+      return calculatePortfolioSummary(filteredProperties);
+    } catch (err) {
+      if (__DEV__) {
+        console.error('[PortfolioContext] Failed to calculate summary:', err);
+      }
+      return fallbackSummary;
+    }
   }, [filteredProperties]);
 
-  const addProperty = (newProp: Omit<PortfolioProperty, 'id'>) => {
-    const id = `prop-${Date.now()}`;
-    setProperties((prev) => [...prev, { ...newProp, id }]);
-  };
+  const addProperty = useCallback((newProp: Omit<PortfolioProperty, 'id'>) => {
+    try {
+      const sanitized: PortfolioProperty = {
+        id: `prop-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        name: newProp.name?.trim() || 'Untitled Property',
+        address: newProp.address?.trim() || 'Unspecified Address',
+        propertyType: newProp.propertyType === 'PRIMARY' ? 'PRIMARY' : 'RENTAL',
+        marketValue: Number(newProp.marketValue) || 0,
+        loanBalance: Number(newProp.loanBalance) || 0,
+        monthlyMortgagePAndI: Number(newProp.monthlyMortgagePAndI) || 0,
+        monthlyPropertyTax: Number(newProp.monthlyPropertyTax) || 0,
+        monthlyInsurance: Number(newProp.monthlyInsurance) || 0,
+        monthlyHOA: Number(newProp.monthlyHOA) || 0,
+        monthlyMaintenance: Number(newProp.monthlyMaintenance) || 0,
+        monthlyRentIncome: Number(newProp.monthlyRentIncome) || 0,
+        purchaseDate: newProp.purchaseDate || new Date().toISOString().split('T')[0],
+        financedDate: newProp.financedDate || new Date().toISOString().split('T')[0],
+        tenantName: newProp.tenantName?.trim() || undefined,
+      };
 
-  const deleteProperty = (id: string) => {
-    setProperties((prev) => prev.filter((p) => p.id !== id));
-  };
+      setProperties((prev) => {
+        const safePrev = Array.isArray(prev) ? prev : [];
+        return [...safePrev, sanitized];
+      });
+    } catch (err) {
+      if (__DEV__) {
+        console.error('[PortfolioContext] Failed to add property:', err);
+      }
+    }
+  }, []);
 
-  const resetToDefaults = () => {
-    setProperties(defaultPortfolioProperties);
-  };
+  const deleteProperty = useCallback((id: string) => {
+    try {
+      setProperties((prev) => {
+        if (!Array.isArray(prev)) return [];
+        return prev.filter((p) => p && p.id !== id);
+      });
+    } catch (err) {
+      if (__DEV__) {
+        console.error('[PortfolioContext] Failed to delete property:', err);
+      }
+    }
+  }, []);
+
+  const resetToDefaults = useCallback(() => {
+    try {
+      setProperties(defaultPortfolioProperties);
+    } catch {
+      setProperties([]);
+    }
+  }, []);
 
   return (
     <PortfolioContext.Provider
       value={{
-        properties,
+        properties: Array.isArray(properties) ? properties : [],
         filter,
         setFilter,
         filteredProperties,
@@ -78,3 +158,4 @@ export function usePortfolio() {
   }
   return context;
 }
+

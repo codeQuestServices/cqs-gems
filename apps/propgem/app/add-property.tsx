@@ -34,26 +34,34 @@ export default function AddPropertyModal() {
   const handleSave = () => {
     if (!name.trim()) return;
 
-    triggerSuccessHaptic();
-    addProperty({
-      name: name.trim(),
-      address: address.trim() || 'Unspecified Address',
-      propertyType,
-      marketValue: parseFloat(marketValue) || 0,
-      loanBalance: parseFloat(loanBalance) || 0,
-      monthlyMortgagePAndI: parseFloat(monthlyMortgagePAndI) || 0,
-      monthlyPropertyTax: parseFloat(monthlyPropertyTax) || 0,
-      monthlyInsurance: parseFloat(monthlyInsurance) || 0,
-      monthlyHOA: parseFloat(monthlyHOA) || 0,
-      monthlyMaintenance: parseFloat(monthlyMaintenance) || 0,
-      monthlyRentIncome: propertyType === 'PRIMARY' ? 0 : parseFloat(monthlyRentIncome) || 0,
-      purchaseDate: new Date().toISOString().split('T')[0],
-      financedDate: new Date().toISOString().split('T')[0],
-      tenantName: tenantName.trim() || undefined,
-    });
+    try {
+      triggerSuccessHaptic();
+      addProperty({
+        name: name.trim(),
+        address: address.trim() || 'Unspecified Address',
+        propertyType,
+        marketValue: parseFloat(marketValue) || 0,
+        loanBalance: parseFloat(loanBalance) || 0,
+        monthlyMortgagePAndI: parseFloat(monthlyMortgagePAndI) || 0,
+        monthlyPropertyTax: parseFloat(monthlyPropertyTax) || 0,
+        monthlyInsurance: parseFloat(monthlyInsurance) || 0,
+        monthlyHOA: parseFloat(monthlyHOA) || 0,
+        monthlyMaintenance: parseFloat(monthlyMaintenance) || 0,
+        monthlyRentIncome: propertyType === 'PRIMARY' ? 0 : parseFloat(monthlyRentIncome) || 0,
+        purchaseDate: new Date().toISOString().split('T')[0],
+        financedDate: new Date().toISOString().split('T')[0],
+        tenantName: tenantName.trim() || undefined,
+      });
 
-    router.back();
+      router.back();
+    } catch (err) {
+      if (__DEV__) {
+        console.error('[AddPropertyModal] Error saving property:', err);
+      }
+      router.back();
+    }
   };
+
 
   const handleSelectType = (type: PropertyType) => {
     triggerLightImpact();

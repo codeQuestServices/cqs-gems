@@ -35,6 +35,8 @@ export const SliderInput: React.FC<SliderInputProps> = ({
   helperText,
   accentColor = '#38BDF8',
 }) => {
+  const safeVal = typeof value === 'number' && !isNaN(value) ? value : min;
+
   const handleTextChange = (text: string) => {
     // Remove non-digits and non-decimal characters
     const cleaned = text.replace(/[^0-9.]/g, '');
@@ -48,16 +50,18 @@ export const SliderInput: React.FC<SliderInputProps> = ({
 
   const handleStepChange = (delta: number) => {
     triggerLightImpact();
-    const nextVal = Math.min(max, Math.max(min, Math.round((value + delta) * 100) / 100));
+    const nextVal = Math.min(max, Math.max(min, Math.round((safeVal + delta) * 100) / 100));
     onChange(nextVal);
   };
 
   const handleSliderValueChange = (val: number) => {
-    triggerSelectionHaptic();
-    onChange(val);
+    if (typeof val === 'number' && !isNaN(val)) {
+      triggerSelectionHaptic();
+      onChange(val);
+    }
   };
 
-  const formattedDisplay = value.toLocaleString('en-US', {
+  const formattedDisplay = safeVal.toLocaleString('en-US', {
     maximumFractionDigits: 2,
   });
 
@@ -94,7 +98,7 @@ export const SliderInput: React.FC<SliderInputProps> = ({
             minimumValue={min}
             maximumValue={max}
             step={step}
-            value={value}
+            value={safeVal}
             onValueChange={handleSliderValueChange}
             minimumTrackTintColor={accentColor}
             maximumTrackTintColor="#27272A"
@@ -113,11 +117,11 @@ export const SliderInput: React.FC<SliderInputProps> = ({
 
       <View style={styles.footerRow}>
         <Text style={styles.boundText}>
-          {prefix}{min.toLocaleString()}{suffix}
+          {prefix}{(Number(min) || 0).toLocaleString()}{suffix}
         </Text>
         {helperText ? <Text style={styles.helperText}>{helperText}</Text> : null}
         <Text style={styles.boundText}>
-          {prefix}{max.toLocaleString()}{suffix}
+          {prefix}{(Number(max) || 0).toLocaleString()}{suffix}
         </Text>
       </View>
     </View>

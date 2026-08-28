@@ -34,8 +34,26 @@ const currencyWithCentsFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 });
 
-const formatCurrency = (val: number) => currencyFormatter.format(val);
-const formatCurrencyWithCents = (val: number) => currencyWithCentsFormatter.format(val);
+const formatCurrency = (val: number) => {
+  try {
+    const num = typeof val === 'number' && !isNaN(val) ? val : 0;
+    return currencyFormatter.format(num);
+  } catch {
+    const num = Math.round(Number(val) || 0);
+    return `$${num.toLocaleString()}`;
+  }
+};
+
+const formatCurrencyWithCents = (val: number) => {
+  try {
+    const num = typeof val === 'number' && !isNaN(val) ? val : 0;
+    return currencyWithCentsFormatter.format(num);
+  } catch {
+    const num = Number(val) || 0;
+    return `$${num.toFixed(2)}`;
+  }
+};
+
 
 const ROW_HEIGHT = 36;
 

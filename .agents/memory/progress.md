@@ -28,6 +28,13 @@
 - Integrated interactive, virtualized **"Amortization Schedule & PMI Timeline"** into `apps/propgem/app/(tabs)/mortgage.tsx` with FlatList optimization, milestone badges (PMI Cancellation Month, Equity Crossover Point), and standard `Intl.NumberFormat` helpers.
 - Built Multi-Year Cash Flow Projection Engine (`calculateMultiYearCashFlow`) in `@cqs/finance-logic` supporting customizable multi-year horizons, annual rent growth compounding, expense inflation escalation, NOI, net cash flow, and cumulative totals (16/16 passing tests).
 - Integrated interactive 5-Year Cash Flow & Inflation Forecast into PropGem Investor Hub (`apps/propgem/app/(tabs)/cash-flow.tsx`) featuring real-time rent growth and expense inflation sliders, visual 5-year bar chart, YoY summary table, and cumulative return milestones.
+- Executed comprehensive Google Play Crash Prevention & Defensive Hardening Audit (`apps/propgem`):
+  - Built Global React Error Boundary (`ErrorBoundary.tsx`) preventing native process crashes and providing interactive recovery.
+  - Implemented safe lifecycle for `expo-splash-screen` and `SafeAreaProvider` initial window metrics.
+  - Hardened state hydration in `PortfolioContext.tsx` and protected calculations with safe fallbacks.
+  - Sanitized all numeric formatting (`toLocaleString()`, `formatCurrency()`) and chart properties across all tabs.
+  - Bumped version to `1.0.1` and `versionCode` to `2` in `app.json`.
+  - Zero type errors (`yarn typecheck`), zero lint warnings (`yarn lint`), and 100% test coverage pass (`yarn test`).
 
 
 

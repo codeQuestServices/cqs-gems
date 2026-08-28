@@ -18,25 +18,33 @@ export interface StackedOutflowBarProps {
 }
 
 export const StackedOutflowBar: React.FC<StackedOutflowBarProps> = ({
-  principalAndInterest,
-  propertyTax,
-  insurance,
-  hoa,
+  principalAndInterest = 0,
+  propertyTax = 0,
+  insurance = 0,
+  hoa = 0,
   pmi = 0,
-  totalMonthlyPayment,
+  totalMonthlyPayment = 0,
 }) => {
+  const piVal = Number(principalAndInterest) || 0;
+  const taxVal = Number(propertyTax) || 0;
+  const insVal = Number(insurance) || 0;
+  const hoaVal = Number(hoa) || 0;
+  const pmiVal = Number(pmi) || 0;
+
   const items: OutflowBreakdownItem[] = [
-    { id: 'pi', label: 'Principal & Interest', amount: principalAndInterest, color: '#38BDF8' }, // Sky Blue
-    { id: 'tax', label: 'Property Tax', amount: propertyTax, color: '#F59E0B' }, // Amber
-    { id: 'ins', label: 'Home Insurance', amount: insurance, color: '#818CF8' }, // Indigo
-    { id: 'hoa', label: 'HOA Dues', amount: hoa, color: '#A78BFA' }, // Purple
+    { id: 'pi', label: 'Principal & Interest', amount: piVal, color: '#38BDF8' }, // Sky Blue
+    { id: 'tax', label: 'Property Tax', amount: taxVal, color: '#F59E0B' }, // Amber
+    { id: 'ins', label: 'Home Insurance', amount: insVal, color: '#818CF8' }, // Indigo
+    { id: 'hoa', label: 'HOA Dues', amount: hoaVal, color: '#A78BFA' }, // Purple
   ];
 
-  if (pmi > 0) {
-    items.push({ id: 'pmi', label: 'Private Mortgage Ins. (PMI)', amount: pmi, color: '#F43F5E' }); // Rose
+  if (pmiVal > 0) {
+    items.push({ id: 'pmi', label: 'Private Mortgage Ins. (PMI)', amount: pmiVal, color: '#F43F5E' }); // Rose
   }
 
-  const safeTotal = Math.max(1, totalMonthlyPayment);
+  const calculatedSum = piVal + taxVal + insVal + hoaVal + pmiVal;
+  const safeTotal = Math.max(1, Number(totalMonthlyPayment) || calculatedSum);
+
 
   return (
     <View style={styles.container}>

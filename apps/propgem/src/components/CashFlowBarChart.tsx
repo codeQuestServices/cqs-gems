@@ -11,20 +11,27 @@ interface CashFlowBarChartProps {
 }
 
 export const CashFlowBarChart: React.FC<CashFlowBarChartProps> = ({
-  rentIncome,
-  mortgagePAndI,
-  taxes,
-  insurance,
-  hoaAndMaint,
-  netCashFlow,
+  rentIncome = 0,
+  mortgagePAndI = 0,
+  taxes = 0,
+  insurance = 0,
+  hoaAndMaint = 0,
+  netCashFlow = 0,
 }) => {
+  const safeRent = Number(rentIncome) || 0;
+  const safeMortgage = Number(mortgagePAndI) || 0;
+  const safeTaxes = Number(taxes) || 0;
+  const safeInsurance = Number(insurance) || 0;
+  const safeHoa = Number(hoaAndMaint) || 0;
+  const safeNet = Number(netCashFlow) || 0;
+
   const maxValue = Math.max(
-    rentIncome,
-    mortgagePAndI,
-    taxes,
-    insurance,
-    hoaAndMaint,
-    Math.abs(netCashFlow),
+    safeRent,
+    safeMortgage,
+    safeTaxes,
+    safeInsurance,
+    safeHoa,
+    Math.abs(safeNet),
     1
   );
 
@@ -32,44 +39,44 @@ export const CashFlowBarChart: React.FC<CashFlowBarChartProps> = ({
     return Math.max(12, Math.min(100, (Math.abs(val) / maxValue) * 100));
   };
 
-  const isPositiveCashFlow = netCashFlow >= 0;
+  const isPositiveCashFlow = safeNet >= 0;
 
   const barItems = [
     {
       label: 'Rent Income',
-      value: `+$${rentIncome.toLocaleString()}`,
+      value: `+$${safeRent.toLocaleString()}`,
       color: '#10B981', // Emerald
-      height: getBarHeight(rentIncome),
+      height: getBarHeight(safeRent),
     },
     {
       label: 'Mortgage P&I',
-      value: `-$${mortgagePAndI.toLocaleString()}`,
+      value: `-$${safeMortgage.toLocaleString()}`,
       color: '#3B82F6', // Blue
-      height: getBarHeight(mortgagePAndI),
+      height: getBarHeight(safeMortgage),
     },
     {
       label: 'Taxes',
-      value: `-$${taxes.toLocaleString()}`,
+      value: `-$${safeTaxes.toLocaleString()}`,
       color: '#EF4444', // Red
-      height: getBarHeight(taxes),
+      height: getBarHeight(safeTaxes),
     },
     {
       label: 'Insurance',
-      value: `-$${insurance.toLocaleString()}`,
+      value: `-$${safeInsurance.toLocaleString()}`,
       color: '#F97316', // Orange
-      height: getBarHeight(insurance),
+      height: getBarHeight(safeInsurance),
     },
     {
       label: 'HOA/Maint',
-      value: `-$${hoaAndMaint.toLocaleString()}`,
+      value: `-$${safeHoa.toLocaleString()}`,
       color: '#EAB308', // Yellow/Gold
-      height: getBarHeight(hoaAndMaint),
+      height: getBarHeight(safeHoa),
     },
     {
       label: 'Net Flow',
-      value: `${isPositiveCashFlow ? '+' : '-'}$${Math.abs(netCashFlow).toLocaleString()}`,
+      value: `${isPositiveCashFlow ? '+' : '-'}$${Math.abs(safeNet).toLocaleString()}`,
       color: isPositiveCashFlow ? '#10B981' : '#EF4444',
-      height: getBarHeight(netCashFlow),
+      height: getBarHeight(safeNet),
     },
   ];
 

@@ -25,7 +25,16 @@ const currencyFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 
-const formatCurrency = (val: number) => currencyFormatter.format(val);
+const formatCurrency = (val: number) => {
+  try {
+    const num = typeof val === 'number' && !isNaN(val) ? val : 0;
+    return currencyFormatter.format(num);
+  } catch {
+    const num = Math.round(Number(val) || 0);
+    return `$${num.toLocaleString()}`;
+  }
+};
+
 
 export default function InvestorCashFlowScreen() {
   const { screenBottomPadding } = useSafeInsets();
@@ -448,13 +457,15 @@ export default function InvestorCashFlowScreen() {
             </View>
 
             {multiYearProjections.map((proj, idx) => {
-              const prevNoi = idx > 0 ? multiYearProjections[idx - 1].noi : 0;
+              const prevItem = idx > 0 ? multiYearProjections[idx - 1] : undefined;
+              const prevNoi = prevItem ? prevItem.noi : 0;
               const yoyGrowthPercent =
                 idx > 0 && prevNoi > 0
                   ? (((proj.noi - prevNoi) / prevNoi) * 100).toFixed(1)
                   : null;
               const isPositiveNet = proj.netCashFlow >= 0;
               const isPositiveCum = proj.cumulativeCashFlow >= 0;
+
 
               return (
                 <View

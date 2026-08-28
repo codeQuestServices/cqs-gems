@@ -1,14 +1,13 @@
 ## Immediate State
-- Implemented Multi-Year Cash Flow Projection Engine & Inflation Modeling in `@cqs/finance-logic`:
-  - Defined typed interfaces `MultiYearProjectionInput` and `YearlyCashFlowProjection` in `types.ts`.
-  - Implemented `calculateMultiYearCashFlow` with year-by-year rent growth compounding, operating expense inflation escalation, NOI, net cash flow after annual debt service, and cumulative cash flow tracking.
-  - Added comprehensive Jest unit test suite covering 5-year and 10-year horizons, accurate cumulative totals, 0% flat baseline, 5% compounding, and edge cases (16/16 passing tests).
-- Integrated Multi-Year Forecasting into PropGem Investor Engine (`apps/propgem/app/(tabs)/cash-flow.tsx`):
-  - Added interactive sliders for **Annual Rent Growth %** (0% to 10%) and **Expense Inflation %** (0% to 10%).
-  - Added visual 5-year cash flow bar chart with year-by-year net cash flow and NOI tags.
-  - Added year-over-year projection summary table displaying gross rent, expenses, NOI with YoY % growth badges, net cash flow, and cumulative returns.
-  - Added 5-year cumulative return & Year 5 NOI expansion milestone cards.
+- Completed Google Play "Broken Functionality policy: Crashes for users" Codebase Audit & Production Hardening in `apps/propgem`:
+  - **Root Layout & Lifecycle Protection**: Wrapped root layout with `SafeAreaProvider` initial metrics fallback and defensive `SplashScreen.preventAutoHideAsync()` / `SplashScreen.hideAsync()` lifecycle handling in `apps/propgem/app/_layout.tsx`.
+  - **Global Defensive Error Boundary**: Implemented `ErrorBoundary.tsx` class component with dark-mode fallback UI, diagnostic details, "Reload Interface", and "Reset App State" handlers.
+  - **State & Context Hydration Hardening**: Hardened `PortfolioContext.tsx` against undefined property states, corrupted lists, and calculation exceptions with safe fallbacks and `useCallback` memoization.
+  - **UI Component Null/NaN Checks**: Hardened `PropertyCard`, `SliderInput`, `StackedOutflowBar`, `DonutChart`, `CashFlowBarChart`, and `PortfolioKpiSummary` against missing numbers or `undefined.toLocaleString()` crashes.
+  - **Reanimated & Babel Configuration**: Standardized `apps/propgem/babel.config.js` plugin architecture.
+  - **Release Version Bump**: Bumped `version` to `1.0.1`, set `android.versionCode` to `2`, and `ios.buildNumber` to `"2"` in `apps/propgem/app.json` and `package.json`.
 - Workspace-wide verification: 100% passing tests (`yarn test`), clean typechecks (`yarn typecheck`), and lint checks (`yarn lint`).
+
 
 
 
