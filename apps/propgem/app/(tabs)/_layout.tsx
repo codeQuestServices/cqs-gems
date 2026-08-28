@@ -33,11 +33,17 @@ export default function TabLayout() {
           borderTopWidth: 1,
           height: tabBarHeight,
           paddingBottom: tabBarPaddingBottom,
-          paddingTop: 8,
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+          marginTop: 2,
         },
         tabBarActiveTintColor: '#38BDF8',
         tabBarInactiveTintColor: '#71717A',
       }}
+
       screenListeners={{
         tabPress: () => {
           triggerSelectionHaptic();

@@ -26,18 +26,19 @@ export function useSafeInsets(): DynamicInsets {
   const hasPhysicalOrVirtualSoftKeys = insets.bottom > 0;
 
   const tabBarPaddingBottom = Platform.select({
-    ios: Math.max(insets.bottom, 16),
-    android: hasPhysicalOrVirtualSoftKeys ? insets.bottom + 4 : 10,
-    default: 12,
+    ios: Math.max(insets.bottom, 12),
+    android: hasPhysicalOrVirtualSoftKeys ? insets.bottom + 6 : 10,
+    default: 10,
   });
 
   const tabBarHeight = Platform.select({
-    ios: 58 + Math.max(insets.bottom, 16),
-    android: 58 + tabBarPaddingBottom,
-    default: 64,
+    ios: 62 + Math.max(insets.bottom, 12),
+    android: 62 + (hasPhysicalOrVirtualSoftKeys ? insets.bottom + 6 : 10),
+    default: 70,
   });
 
   const screenBottomPadding = tabBarHeight + 24;
+
 
   const stickyButtonBottomPadding = Math.max(insets.bottom, 16) + 8;
 
