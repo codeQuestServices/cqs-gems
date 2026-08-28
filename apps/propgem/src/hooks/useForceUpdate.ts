@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface RemoteAppConfig {
   min_required_version_android: number;
-  min_required_version_ios: number;
+  min_required_version_ios: string | number;
   latest_version: string;
   update_url_android: string;
   update_url_ios: string;
@@ -39,7 +39,7 @@ const MAX_REALISTIC_BUILD_DIFF = 10; // Sanity check for misconfigured remote ve
 
 const DEFAULT_CONFIG: RemoteAppConfig = {
   min_required_version_android: 1,
-  min_required_version_ios: 1,
+  min_required_version_ios: '1.0.0',
   latest_version: '1.0.1',
   update_url_android: 'https://play.google.com/store/apps/details?id=com.cqs.propgem',
   update_url_ios: 'https://apps.apple.com/app/propgem/id6440000000',
@@ -49,7 +49,8 @@ const DEFAULT_CONFIG: RemoteAppConfig = {
   force_update_enabled: false,
 };
 
-const REMOTE_CONFIG_URL = 'https://codequestservices.com/api/propgem/config.json';
+const REMOTE_CONFIG_URL = 'https://codequestservices.com/config/propgem.json';
+
 
 /**
  * Hook to check remote version requirements with local loop detection & bounds sanity checks.
@@ -139,15 +140,35 @@ export function useForceUpdate(): ForceUpdateState {
         return;
       }
 
-      const minRequired =
-        Platform.OS === 'ios'
-          ? config.min_required_version_ios
-          : config.min_required_version_android;
+      let isOutdated = false;
+      let buildDifference = 0;
 
-      const isOutdated = currentBuildNumber < minRequired;
+      if (Platform.OS === 'android') {
+        const minAndroid =
+          typeof config.min_required_version_android === 'number'
+            ? config.min_required_version_android
+            : parseInt(String(config.min_required_version_android), 10) || 1;
+        isOutdated = currentBuildNumber < minAndroid;
+        buildDifference = minAndroid - currentBuildNumber;
+        setUpdateUrl(config.update_url_android || DEFAULT_CONFIG.update_url_android);
+      } else if (Platform.OS === 'ios') {
+        const currentIosVersion = Application.nativeApplicationVersion || '1.0.0';
+        const minIosStr = String(config.min_required_version_ios || '1.0.0');
+        const minIosNum = parseInt(minIosStr, 10);
+        if (!isNaN(minIosNum) && !minIosStr.includes('.')) {
+          isOutdated = currentBuildNumber < minIosNum;
+          buildDifference = minIosNum - currentBuildNumber;
+        } else {
+          const curParts = currentIosVersion.split('.').map((n) => parseInt(n, 10) || 0);
+          const minParts = minIosStr.split('.').map((n) => parseInt(n, 10) || 0);
+          const curVal = (curParts[0] || 0) * 10000 + (curParts[1] || 0) * 100 + (curParts[2] || 0);
+          const minVal = (minParts[0] || 0) * 10000 + (minParts[1] || 0) * 100 + (minParts[2] || 0);
+          isOutdated = curVal < minVal;
+        }
+        setUpdateUrl(config.update_url_ios || DEFAULT_CONFIG.update_url_ios);
+      }
 
       // 4. Bounds Sanity Check
-      const buildDifference = minRequired - currentBuildNumber;
       if (isOutdated && buildDifference > MAX_REALISTIC_BUILD_DIFF) {
         if (__DEV__) {
           console.warn(
@@ -162,10 +183,10 @@ export function useForceUpdate(): ForceUpdateState {
       }
 
       setIsForceUpdateRequired(isOutdated);
-      setUpdateUrl(Platform.OS === 'ios' ? config.update_url_ios : config.update_url_android);
 
       if (config.update_title) setUpdateTitle(config.update_title);
       if (config.update_message) setUpdateMessage(config.update_message);
+
     } catch (err) {
       if (__DEV__) {
         console.warn('[useForceUpdate] Error evaluating remote config:', err);
