@@ -33,8 +33,10 @@
   - Implemented safe lifecycle for `expo-splash-screen` and `SafeAreaProvider` initial window metrics.
   - Hardened state hydration in `PortfolioContext.tsx` and protected calculations with safe fallbacks.
   - Sanitized all numeric formatting (`toLocaleString()`, `formatCurrency()`) and chart properties across all tabs.
-  - Bumped version to `1.0.1` and `versionCode` to `2` in `app.json`.
-  - Zero type errors (`yarn typecheck`), zero lint warnings (`yarn lint`), and 100% test coverage pass (`yarn test`).
+  - Established official Google Stitch Design System Specification (`DESIGN.md` in `apps/propgem` and root):
+  - Machine-readable YAML tokens covering 24 brand & financial data colors, 15 typography levels, 8 corner radii, 9 progressive spacing units, and core component definitions.
+  - Authored canonical 8 sections (Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Do's & Don'ts).
+  - Validated with `@google/design.md` CLI with 0 lint errors, full WCAG AA contrast compliance, and multi-format token export (CSS variables, Tailwind, W3C DTCG).
 
 
 

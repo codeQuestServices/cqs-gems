@@ -15,6 +15,11 @@
   - Implemented **Local Loop Detection & Staged Rollout Protection**: Tracks redirect attempts in `AsyncStorage`. If redirected > 2 times within 15 minutes without a build version change, automatically enables bypass to prevent infinite lockouts during Play Store staged rollout delays.
   - Added **Master Kill-Switch & Bounds Sanity Checking**: If `force_update_enabled: false` or if `min_required_version` differs by > 10 versions from current build, falls back to a soft update / dismissible warning.
   - Enhanced `ForceUpdateModal` (`src/components/ForceUpdateModal.tsx`) with "Retry Connection / Refresh", a staged rollout warning banner, and a "Continue with current version" bypass option.
+- Google Stitch Design System Specification (`DESIGN.md`):
+  - Created official `DESIGN.md` file in `apps/propgem/DESIGN.md` and monorepo root `./DESIGN.md` adhering to Google Labs / Stitch specification (`https://stitch.withgoogle.com/docs/design-md/overview`).
+  - Structured machine-readable YAML frontmatter with full design token catalog: 24 colors (brand, neutrals, semantics, outflow breakdown palette), 15 typography hierarchy scales, 8 border radii, 9 spacing increments, and component tokens.
+  - Implemented the 8 canonical markdown sections: Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, and Do's & Don'ts.
+  - Validated with official `@google/design.md` CLI: 0 errors on `lint`, 100% WCAG AA contrast compliance across defined components, and verified seamless export to CSS variables (`--format=css-vars`), Tailwind CSS, and W3C DTCG tokens.
 - Workspace-wide verification: 100% passing tests (`yarn test`), clean typechecks (`yarn typecheck`), and lint checks (`yarn lint`).
 
 
