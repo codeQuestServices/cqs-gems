@@ -53,15 +53,15 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Homeowner',
-          headerTitle: 'PropGem Homeowner & Portfolio',
+          title: 'Portfolio',
+          headerTitle: 'PropGem Portfolio',
           headerLeft: () => (
             <View style={{ marginLeft: 16 }}>
               <PropGemEmblem size={24} accentColor="#38BDF8" color="#FAFAFA" />
             </View>
           ),
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
+            <Ionicons name="pie-chart" size={size} color={color} />
           ),
         }}
       />
