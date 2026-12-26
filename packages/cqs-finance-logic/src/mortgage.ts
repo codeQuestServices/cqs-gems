@@ -43,14 +43,11 @@ export function calculateMortgage(input: MortgageInput): MortgageCalculationResu
 
   const monthlyRate = (annualInterestRate / 100) / 12;
 
-  let monthlyPAndI = 0;
-  if (monthlyRate === 0) {
-    monthlyPAndI = loanAmount / totalMonths;
-  } else {
-    monthlyPAndI =
-      (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, totalMonths))) /
-      (Math.pow(1 + monthlyRate, totalMonths) - 1);
-  }
+  const monthlyPAndI =
+    monthlyRate === 0
+      ? loanAmount / totalMonths
+      : (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, totalMonths))) /
+        (Math.pow(1 + monthlyRate, totalMonths) - 1);
 
   const roundedMonthlyPAndI = round(monthlyPAndI);
   const roundedMonthlyTax = round(monthlyTax);
@@ -100,14 +97,11 @@ export function calculateAmortizationSchedule(
 
   const monthlyRate = (annualInterestRate / 100) / 12;
 
-  let monthlyPAndI = 0;
-  if (monthlyRate === 0) {
-    monthlyPAndI = loanAmount / totalMonths;
-  } else {
-    monthlyPAndI =
-      (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, totalMonths))) /
-      (Math.pow(1 + monthlyRate, totalMonths) - 1);
-  }
+  const monthlyPAndI =
+    monthlyRate === 0
+      ? loanAmount / totalMonths
+      : (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, totalMonths))) /
+        (Math.pow(1 + monthlyRate, totalMonths) - 1);
 
   let remainingBalance = loanAmount;
   let cumulativeInterest = 0;
@@ -191,14 +185,11 @@ export function generateAmortizationSchedule(
 
   if (loanAmount === 0 || totalMonths === 0) return schedule;
 
-  let monthlyPAndI = 0;
-  if (monthlyRate === 0) {
-    monthlyPAndI = loanAmount / totalMonths;
-  } else {
-    monthlyPAndI =
-      (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, totalMonths))) /
-      (Math.pow(1 + monthlyRate, totalMonths) - 1);
-  }
+  const monthlyPAndI =
+    monthlyRate === 0
+      ? loanAmount / totalMonths
+      : (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, totalMonths))) /
+        (Math.pow(1 + monthlyRate, totalMonths) - 1);
 
   const limit = maxPeriods ? Math.min(totalMonths, maxPeriods) : totalMonths;
 

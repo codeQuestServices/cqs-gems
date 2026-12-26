@@ -218,7 +218,15 @@ export function useForceUpdate(): ForceUpdateState {
   }, []);
 
   useEffect(() => {
-    checkForceUpdate();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        void checkForceUpdate();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [checkForceUpdate]);
 
   return {

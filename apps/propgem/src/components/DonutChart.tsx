@@ -41,7 +41,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
             />
             {/* Center Inner Hole */}
             <View style={styles.donutCenter}>
-              <Text style={styles.percentText}>{Math.round(equityPercent)}%</Text>
+              <Text style={styles.percentText}>{Math.round(safePercent)}%</Text>
               <Text style={styles.subText}>Equity Share</Text>
             </View>
           </View>

@@ -5,7 +5,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "lint": "echo \"@cqs/finance-logic: lint pass\"",
+    "lint": "eslint --config ../../eslint.config.mjs src",
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },

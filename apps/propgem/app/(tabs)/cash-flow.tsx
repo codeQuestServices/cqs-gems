@@ -10,7 +10,6 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   calculateCashFlow,
   calculateMultiYearCashFlow,
-  YearlyCashFlowProjection,
 } from '@cqs/finance-logic';
 import { usePortfolio } from '../../src/context/PortfolioContext';
 import { useSafeInsets } from '../../src/hooks/useSafeInsets';

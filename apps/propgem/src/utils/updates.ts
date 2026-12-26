@@ -32,7 +32,7 @@ export async function checkForAndApplyOTAUpdate(autoReload: boolean = true): Pro
     }
 
     return { isUpdateAvailable: false, isUpdatePending: false };
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (__DEV__) {
       console.warn('[Updates] Failed to check or apply OTA update:', error);
     }
