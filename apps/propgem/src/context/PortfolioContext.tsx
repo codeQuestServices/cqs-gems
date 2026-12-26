@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   PortfolioProperty,
   PortfolioSummary,
@@ -42,6 +43,8 @@ const fallbackSummary: PortfolioSummary = {
 };
 
 
+const STORAGE_KEY = 'propgem:portfolio:v1';
+
 const PortfolioContext = createContext<PortfolioContextType | undefined>(undefined);
 
 export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -54,6 +57,35 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const [filter, setFilter] = useState<PortfolioFilter>('ALL');
+  const hydrated = useRef(false);
+
+  // Restore saved portfolio on launch
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => {
+        if (cancelled || !raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setProperties(parsed);
+      })
+      .catch((err) => {
+        if (__DEV__) console.error('[PortfolioContext] Failed to load portfolio:', err);
+      })
+      .finally(() => {
+        hydrated.current = true;
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist changes (only after initial hydration to avoid clobbering saved data)
+  useEffect(() => {
+    if (!hydrated.current) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(properties)).catch((err) => {
+      if (__DEV__) console.error('[PortfolioContext] Failed to save portfolio:', err);
+    });
+  }, [properties]);
 
   const filteredProperties = useMemo(() => {
     try {
